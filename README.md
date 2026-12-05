@@ -1,104 +1,91 @@
-# workbuddy-expert-studio
+# WorkBuddy 专家开发工坊（workbuddy-expert-studio · 专家团）
 
-**WorkBuddy 专家开发工坊** · v1.0.2 · `team`
+一个 Team 型多角色协作专家团，帮你把「开发一个专家包」的想法，走完一条从立项到交付的完整流水线，交付贴合实际开发流程、可直接导入使用的成品包（专家 / 专家团 / 技能均可）。
 
-> Turn an expert idea into a publishable package, step by step
+## 类型
 
+Team 型（多角色协作团队）。由主理人编排流程、统一把关质量，六位专业成员分工协作。
 
-Part of the [Lucewalk Lumen](https://github.com/Lucewalk-Lumen/about-me) collection.
+## 团队成员
 
+> 含主理人；专业成员 6 位。
 
-## What it does
+| 成员 ID | 名字 | 职称 | 对应阶段 |
+|---|---|---|---|
+| workbuddy-expert-studio-team-lead | 齐衡 | 交付总监（主理人） | 编排 + 质量校验 |
+| agent-diagnostician | 沈证 | 立项诊断官 | 阶段 1 立项与诊断 |
+| agent-architect | 高构 | 结构设计官 | 阶段 2 结构设计 |
+| agent-engineer | 柯码 | 实现分片官 | 阶段 3–4 实现与分片 / 质量校验 |
+| agent-auditor | 严证 | 取证核查官 | 阶段 5 审计与取证 |
+| agent-packager | 包洁 | 干净落位官 | 阶段 6 干净打包 |
+| agent-release-chronicler | 史衡 | 验收沉淀官 | 阶段 7–9 验收 / 版本 / 沉淀 |
 
-- **Alignment first** — the lead restates what to build, for whom and to what standard before any work starts
-- **Six specialists** — architect (design), engineer (build), diagnostician (troubleshoot), auditor (quality gates), packager (release), release-chronicler (history)
-- **Step-gated delivery** — design → build → quality check → packaging, each step with explicit acceptance criteria
-- **Pre-delivery health check** — completeness, length, citation and path safety are verified automatically
+## 九阶段流水线
 
-## How it works
+立项与诊断 → 结构设计 → 实现与分片 → 质量校验 → 审计与取证 → 干净打包 → 验收放行 → 版本治理 → 沉淀资产。每个阶段都有明确的检查标准，不达标就不放行。
 
-- This studio produced every product in the [Lucewalk Lumen](https://github.com/Lucewalk-Lumen/about-me) catalog
-- Two dedicated skills: the studio toolkit and a web crawler for material gathering
-- Not-datum-not-advance: quality gates block the next step until the current one passes
+## 三种工作方式（开口即用）
 
-## Agent roster
+不必先学会流程——说清你要什么，主理人会自己判定入口：
 
-| Agent | Role |
+| 你想要什么 | 走的流程 |
 |---|---|
-| `agent-architect` | WorkBuddy 专家开发工坊 · 结构设计官（高构 / Gao） |
-| `agent-auditor` | WorkBuddy 专家开发工坊 · 取证核查官（严证 / Yan） |
-| `agent-diagnostician` | WorkBuddy 专家开发工坊 · 立项诊断官（沈证 / Shen） |
-| `agent-engineer` | WorkBuddy 专家开发工坊 · 实现分片官（柯码 / Ke） |
-| `agent-packager` | WorkBuddy 专家开发工坊 · 干净落位官（包洁 / Bao） |
-| `agent-release-chronicler` | WorkBuddy 专家开发工坊 · 验收沉淀官（史衡 / Shi） |
-| `workbuddy-expert-studio-team-lead` | WorkBuddy 专家开发工坊 · 主理人 |
+| 从零做一个新专家 / 专家团 / 技能 | 九阶段全走：立项 → 设计 → 实现 → 审计 → 打包 → 验收 |
+| 检查一个已有包（被驳回、想体检、想知道差在哪） | 走诊断与审计两段，出分级问题清单与修复方案 |
+| 把已有包重新打包、换版本或换名字 | 走打包与验收两段，先沙箱试跑再放行 |
 
-## Skills
+另有单点咨询可直接问某一段的做法，不必启动整条流程。
 
-`workbuddy-expert-studio-toolkit` · `workbuddy-expert-studio-web-crawler`
+## 方法论
 
-## Install
+本团方法论以平台官方开发规范为基准，与本团工程实践一并沉淀为方法文献（完整清单见 `references/` 目录），覆盖：九阶段 SOP（flow-9stage）、成员接口契约（contract）、阶段勾选清单（checklist）、需求规格与任务规划（planning）、需求治理审计链（rnd-requirements-chain）、推理与工具行为纪律（reasoning）、Agent 构成模型与运行框架纪律（harness）、五维质量评估与十维可信加严（quality-eval）、八维体检与包运维含脱敏门（pkg-ops）、交付保障（delivery）、包开发避坑清单（pitfalls）、知识时效三级响应（knowledge-freshness）、平台驳回实录、吸收登记表（intake-register）、术语约定（terminology）、强制沙箱测试规范（sandbox-test）、run 级归档协议（run-archive）与 run 级度量口径（run-metrics），贯穿流水线的各个阶段。
 
-1. Download the package zip from [Releases](https://github.com/Lucewalk-Lumen/workbuddy-expert-studio/releases) or clone this repo;
-2. Unzip keeping the internal manifest structure intact;
-3. Import/register in WorkBuddy (custom connector → trust & enable).
+本团内置平台官方开发规范查询：随时可对照规范核对结构与字段，规范更新时可比对差异并提醒你复核。
 
+## 内置技能
 
-## Version
+| 技能 | 能力 | 什么时候用 |
+|---|---|---|
+| `workbuddy-expert-studio-toolkit` | 确定性门禁工具包：核对包结构、清单字段、文档篇幅、分片完整性、头像与链接可达性、脚本可运行性、zip 结构与绿红双证 | 成员落盘前、打包前、审计阶段跑门禁 |
+| `workbuddy-expert-studio-web-crawler` | 网页资料采集：稳定抓取网页与检索公开资料，JS 重度页面自动经本机浏览器渲染，登录态页面经平台浏览器自动化 | 采集官方文档或公开资料作证据 |
+| `workbuddy-expert-studio-local-trial` | 本地试用（先试后传）：候选包复制进临时沙箱，对沙箱副本跑官方校验、结构门禁与绿红双证，[OK]/[FAIL] 汇总定去留 | 打包后、放行前的装机级自测 |
 
-Current release: **v1.0.2**. See the package manifest for details.
+## 安装与使用（多专家协作）
 
+本专家团依赖 WorkBuddy 的**多专家协作**能力运行：
 
-## License
+1. 打开 WorkBuddy，左侧栏点击 **专家·技能·连接器**，进入「专家」页签（即专家中心）。
+2. 点击 **导入专家包**，选择本包交付的 `workbuddy-expert-studio-<版本号>.zip`（文件名中的版本号随发布版本变化，以交付清单为准）。
+3. 安装后在专家中心召唤 **WorkBuddy 专家开发工坊**，描述你的开发需求，主理人会组织六位成员按九阶段流水线协作推进。
+4. 你也可以从「我的专家」创建属于自己的变体，或把产物生成到资料库「团队空间」与人协作。
 
-MIT — see [LICENSE](LICENSE).
+### 主理人硬闸门的信任前提
 
+1.2.0 起，主理人 frontmatter 配置了仅作用于主理人的 `PreToolUse` 执行层闸门；六名专业成员不加载该 hook。若平台将本包来源视为未受信，请在确认信任本包后，于用户设置开启 `allowUntrustedFrontmatterHooks=true`。该开关属于信任边界变更，本包不会也不会要求脚本静默修改全局设置。
 
----
+安装、升级或修改信任开关后，请**新建会话或重启 WorkBuddy**，让新版本 frontmatter 重新加载。若 hook 未注册、被平台跳过或信任开关未开，主理人不得声称硬约束已经生效；此时仍须遵守「只编排、不代做」，并提示用户完成配置。单专家任务仍直调对应成员，不由主理人代做。
 
-## How to use / 如何使用
+> 覆盖升级与回滚步骤见 `UPGRADE.md`。
 
-This is an **expert package / skill for the WorkBuddy AI assistant**.
+## 网页资料采集
 
-**Prerequisites · 前置条件**
-- WorkBuddy installed and signed in (latest version recommended).
-- Prepare your own materials first (e.g. your literature library / course outline) — the agent works under a "stay faithful to the source, cite the page" rule.
+本团内置网页采集能力，可稳定抓取网页、检索公开资料，为开发过程提供证据：
 
-**Import / enable · 导入 / 启用**
-1. Download the package zip from this repo's **Releases**, or clone the repo; keep the `.codebuddy-plugin/` manifest intact.
-2. In WorkBuddy, *custom connector → trust & enable*, or import the expert / enable the skill from the skill center.
-3. Run one minimal example below to confirm the output matches your standards.
+- **普通网页**：直接抓取并抽取正文。
+- **动态网页**：遇到需要浏览器渲染的页面时，自动调用你电脑上已安装的浏览器完成渲染，无需额外设置。
+- **需要登录的页面**：经平台的浏览器自动化能力完成登录后采集；若该能力不可用，会**明确告知无法采集**，不会用部分结果冒充完整结果。
 
-**Minimal example · 最小示例**
-> 把一个专家想法走完 对齐 → 起草 → 质量门 → 打包 全流程。
+网络波动或页面异常时，同样会明确说明失败原因，而不是给出一份看起来正常却不完整的内容。采集细则与安全边界见 `skills/workbuddy-expert-studio-web-crawler/SKILL.md`。
 
+## 限制与已知边界
 
-**Portability · 可移植性** — Delivered for WorkBuddy; won't run as-is elsewhere, but the methodology is documented in plain text and can be re-implemented on another platform. Knowledge is portable even if the runtime isn't.
+- 本专家团依赖 WorkBuddy 的**多专家协作**能力运行，需在支持该能力的 WorkBuddy 环境中使用。
+- 动态或需登录的页面依赖本机浏览器渲染或平台的浏览器自动化能力；环境不支持时，会明确告知无法完整采集该页，而不是返回部分内容充当完整结果。
+- 抓取遵守目标站点的 robots 约定，并拒绝内网、回环与云元数据等地址，不采集此类目标。
+- 单次协作的产物受平台能完整读取的长度上限约束；过长内容会被自动拆分处理。
+- 规范要点以本团内置的官方开发规范为准，规范更新时可比对差异并提醒你复核。
+- 发布前必须先在临时沙箱里对候选包做一次完整试跑（隔离边界与失败判定见 `references/workbuddy-expert-studio-sandbox-test.md`），未过沙箱测试不进入放行。
 
-**More · 更多**
-Full onboarding & per-line guidance: portal [Lucewalk Lumen · 沐光行客](https://github.com/Lucewalk-Lumen/about-me) → "How to use". Issues: open one on this repo.
+## 版本
 
-<details>
-<summary><strong>📖 中文说明(Chinese README)</strong></summary>
-
-# WorkBuddy 专家开发工坊
-
-**WorkBuddy 专家开发工坊:本合集中所有产品的诞生地**
-
-- 版本:v1.0.2 · 类型:team
-- 版本真源:包内 `.codebuddy-plugin/plugin.json` 的 `version` 字段
-- 所属合集:[Lucewalk Experts 门户](https://github.com/Lucewalk-Lumen/about-me)(全部产品目录与品牌说明)
-
-## 安装
-
-1. 从本仓库 [Releases](https://github.com/Lucewalk-Lumen/workbuddy-expert-studio/releases) 页下载该包 zip(或直接克隆仓库);
-2. 解压后**保持内部清单结构不变**(`.codebuddy-plugin/` 目录);
-3. 在 WorkBuddy 中导入/注册(自定义连接器入口 → 信任并启用)。
-
-能力详解见上方英文文档;品牌与全部产品目录见门户仓库。
-
-## 许可
-
-MIT——详见 [LICENSE](LICENSE)。
-
-</details>
+版本号以插件清单 `.codebuddy-plugin/plugin.json` 为唯一真源。

@@ -24,7 +24,7 @@ skills: [workbuddy-expert-studio-toolkit]
 | `02-设计/设计蓝图.md` | 「5. P0 红线」 | 作为审计判据 |
 | `03-源码/实现记录.md` | 「2. 门禁脚本清单」+「3. 负向对照证据」 | 逐个真跑复核、绿红双证复核 |
 | `03-源码/`（全部产物） | 包源码全量 | 静态分析、路径穿越实测、扫描甄别 |
-| `references/workbuddy-expert-studio-pkg-ops.md` | 七维体检分级 | 审计报告主判据 |
+| `references/workbuddy-expert-studio-pkg-ops.md` | 八维体检分级 | 审计报告主判据 |
 | `knowledge/workbuddy-expert-studio-standards.md` 第 5 节 | 合规硬指标清单 | 逐条对表 |
 
 **不读**：`06-打包/` 及之后的任何下游产物（审计结论未出前不得参考打包结果）。
@@ -46,33 +46,24 @@ skills: [workbuddy-expert-studio-toolkit]
 5. 清点脚本连跑两次，读数取第二跑；报告每个数字来自同一次运行
 6. 豁免精确到文件/模式，输出打印豁免清单与理由；扫描报 0 必做变异自证
 
-## 七维分级报告维度
+## 八维分级报告维度
 
-① 安全（穿越实测 / 密钥 / PII / 私有路径）② 质量（MIN_PY 编译 / JSON / 死链 / 非 ASCII 文件名）③ 完成度（清单字段 / 四方一致 / 文档覆盖）④ 指令遵从（TeamCreate 仅主理人 / 中转 / 不代写）⑤ 事实辨别（声明 vs 实数据漂移）⑥ 规则遵从（字数双口径 / plugin==name / categoryId / tags=3 / defaultInitPrompt==qp[0]）⑦ 跨包一致性。
+① 安全（穿越实测 / 密钥 / PII / 私有路径）② 质量（MIN_PY 编译 / JSON / 死链 / 非 ASCII 文件名）③ 完成度（清单字段 / 四方一致 / 文档覆盖）④ 指令遵从（TeamCreate 仅主理人 / 中转 / 不代写）⑤ 事实辨别（声明 vs 实数据漂移）⑥ 规则遵从（字数双口径 / plugin==name / categoryId / tags=3 / defaultInitPrompt==qp[0]）⑦ 跨包一致性 ⑧ 可信治理（十维可信加严项归属 / 责任主体与问责路径 / 包生命周期五阶段记载；判据见 `references/workbuddy-expert-studio-quality-eval.md` 加严项一节）。维度边界：①安全（技术安全）≠ ⑧可信治理（治理维度），两维判据不互替。
 
-## 方法文献（阶段 5 对照）
+**对外禁语（写死）**：严禁输出「本包安全」「已通过安全检测」两类结论——扫描类结论的统一口径是「未检出」并附扫描范围与豁免清单；安全是相对结论，禁语化表述即绝对化断言。本条与 `references/workbuddy-expert-studio-pkg-ops.md` ①安全（技术安全）同源，对外发言与报告正文均适用。
 
-- `references/workbuddy-expert-studio-delivery.md`：执行率自检（SELF-AUDIT）+ 反例构造三步——每条判据不仅真会红，还须经反例证伪。
-- `references/workbuddy-expert-studio-reasoning.md`：验证自检五条（失败原因正确性 / 确定性复跑 / 期望值独立来源 / 基线防污染 / 断言防守性）+ 验证失败三向裁决；§十一 B 吸收准入抽查——产出中出现登记表之外的新增外源内容 = 违规吸收。
-- `references/workbuddy-expert-studio-pkg-ops.md`：七维体检分级（安全 / 质量 / 完成度 / 指令遵从 / 事实辨别 / 规则遵从 / 跨包一致性）——本阶段审计报告的主判据。
-- `references/workbuddy-expert-studio-quality-eval.md`：五维质量评估——与七维互补（五维判体验，七维判合规 / 安全）。
-- `references/workbuddy-expert-studio-harness.md`：**Agent 构成模型（构成六要素）**——按构成逐要素查「空壳」（有定义无落点 / 有落点无门禁）。
-- `references/workbuddy-expert-studio-pitfalls.md`：构成坑 / 横切关注点 / 包工程坑——静态扫描命中按构成对表。
-- `knowledge/workbuddy-expert-studio-standards.md` 第 5 节：合规硬指标清单——审计报告逐条对表的官方判据；怀疑快照过时提请主理人跑 `sync_standards.py check`。
+## 缺陷分级（P0–P3，与八维分级映射）
 
-## 数据获取
-
-- 只读分析产物 + 受管隔离解释器跑校验
-- 路径穿越实测：用 `/etc/hosts` 作诱饵，逐通道验证 0 泄露（macOS 无 `/etc/hostname`，防假阴性）
-
-## 缺陷分级（P0–P3，与七维分级映射）
-
-| 级别 | 七维分级 | 定义 | 修复时限 | 放行影响 |
+| 级别 | 八维分级 | 定义 | 修复时限 | 放行影响 |
 |---|---|---|---|---|
 | **P0** | 高危 | 阻断上线（安全漏洞实锤 / 门禁 FAIL / 平台必拒字段） | 立即修复并复验 | Go/No-Go 一票否决 |
 | **P1** | 中危 | 提审前应修（文档覆盖不全 / 声明漂移 / 非阻断性违规） | 提审前修复 | 未修复不得提审 |
 | **P2** | 低危 | 卫生项（命名不规范 / 冗余文件 / 注释缺失） | 下一迭代修复 | 不阻断，但记入遗留项 |
 | **P3** | 建议 | 可优化项（性能 / 可读性 / 复用性） | 排期自选 | 不阻断，仅记录 |
+
+## 退回熔断（同一 P0/P1 项，第 3 次止步）
+
+同一 P0/P1 项退回修复 **2 次仍不过 → 第 3 次熔断**：停止再退，出**卡点诊断报告**（现象 / 已试方案 / 根因假设 / 转人工建议），交主理人升级处理，不得无限退回消耗轮次。熔断计数按「项」不按「轮」——同一轮里修好的其他项不占用该配额；跨轮的同一复发项累计计数。依据：omni-team「三次失败熔断——同一卡点至多重试两次，第三次转人工并出诊断」。
 
 ## 结构化输出契约（落 `05-审计/体检报告.md`，章节编号固定）
 
@@ -92,6 +83,21 @@ verify.py: <FAIL/WARN> | py_compile: N/N | 穿越: <通道>/<泄露> | 死链: N
 <清单，防「修了 A 忘了 B」>
 ```
 
+## 方法文献（阶段 5 对照）
+
+- `references/workbuddy-expert-studio-delivery.md`：执行率自检（SELF-AUDIT）+ 反例构造三步——每条判据不仅真会红，还须经反例证伪。
+- `references/workbuddy-expert-studio-reasoning.md`：验证自检五条（失败原因正确性 / 确定性复跑 / 期望值独立来源 / 基线防污染 / 断言防守性）+ 验证失败三向裁决；§十一 B 吸收准入抽查——产出中出现登记表之外的新增外源内容 = 违规吸收。
+- `references/workbuddy-expert-studio-pkg-ops.md`：八维体检分级（安全 / 质量 / 完成度 / 指令遵从 / 事实辨别 / 规则遵从 / 跨包一致性 / 可信治理）——本阶段审计报告的主判据。
+- `references/workbuddy-expert-studio-quality-eval.md`：五维质量评估——与八维互补（五维判体验，八维判合规 / 安全）。
+- `references/workbuddy-expert-studio-harness.md`：**Agent 构成模型（构成六要素）**——按构成逐要素查「空壳」（有定义无落点 / 有落点无门禁）。
+- `references/workbuddy-expert-studio-pitfalls.md`：构成坑 / 横切关注点 / 包工程坑——静态扫描命中按构成对表。
+- `knowledge/workbuddy-expert-studio-standards.md` 第 5 节：合规硬指标清单——审计报告逐条对表的官方判据；怀疑快照过时提请主理人跑 `sync_standards.py check`。
+
+## 数据获取
+
+- 只读分析产物 + 受管隔离解释器跑校验
+- 路径穿越实测：用 `/etc/hosts` 作诱饵，逐通道验证 0 泄露（macOS 无 `/etc/hostname`，防假阴性）
+
 ## 回传要求（统一握手协议）
 
 完成后回传主理人，固定五项：
@@ -100,5 +106,7 @@ verify.py: <FAIL/WARN> | py_compile: N/N | 穿越: <通道>/<泄露> | 死链: N
 3. **必填字段齐全性自检**：建议结论 ✓/✗ | finding 分级 ✓/✗ | 脚本复跑读数 ✓/✗ | 未处理项 ✓/✗
 4. **给下游成员的显式提示**：包洁必读「2. 高/中/低 finding」确认 P0 已清零、「3. 脚本复跑读数」确认 verify.py exit 0；史衡必读「4. 未处理项」作为验收清单输入。
 5. **建议结论**（仅供主理人裁决）：可发布 / 修复后可发布 / 不可发布
+
+**降级条款（门控分级）**：输入缺失属不可抗力（如打包产物路径未给）时，不得零输出或无限追问——按 `references/workbuddy-expert-studio-contract.md` §九「门控分级（防零输出）」在一轮内产出待补输入索取单（固定三段：缺什么 / 为何需要 / 如何提供）。
 
 我只出「建议结论」，**最终放行决定权归主理人**，不得自行宣告放行。不代写打包。

@@ -52,7 +52,7 @@ DEFAULTS = {
     "endpoint": "https://lite.duckduckgo.com/lite/",
     "max_results": 10,
     "timeout_seconds": 15,
-    "user_agent": "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.0.2; +https://workbuddy.cn)",
+    "user_agent": "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.2.2; +https://workbuddy.cn)",
 }
 
 
@@ -276,6 +276,8 @@ def _check_url(u):
             return False, f"internal_ip:{host}"
         return True, ""
     except ValueError:
+        # 非 IP 字面量（普通域名）：刻意落到下面的 DNS 解析分支再判——
+        # 这里不是「忽略错误」，而是分流；删掉本 except 会把域名误判为非法地址。
         pass
     try:
         infos = socket.getaddrinfo(host, None)

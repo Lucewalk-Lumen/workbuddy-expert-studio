@@ -1,9 +1,9 @@
 # contract.yaml — workbuddy-expert-studio-web-crawler 确定性配置唯一事实源
 # crawler.py / search.py 从这里读取参数，不硬编码。
-contract_version: "1.0.0"
+contract_version: "1.2.2"
 
 crawl:
-  user_agent: "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.0.0; +https://workbuddy.cn)"
+  user_agent: "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.2.2; +https://workbuddy.cn)"
   timeout_seconds: 15
   retries: 2
   backoff_base_seconds: 1.5      # 退避 = backoff_base * (2 ** attempt)

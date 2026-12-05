@@ -2,21 +2,29 @@
 """workbuddy-expert-studio 包级门禁（判据来源：toolkit 的 contract.yaml + 知识库第 5 节合规硬指标）。
 
 零第三方依赖，仅标准库。从包根运行：python3 scripts/verify.py
-  python3 scripts/verify.py                         # 包级总门禁（无 zip 参时跳过 zip 结构判据并提示）
-  python3 scripts/verify.py --zip <包>.zip          # 附加 zip 条目结构判据（顶层前缀唯一 == name）
+  python3 scripts/verify.py                              # 开发期总门禁（无 zip 参时跳过 zip 结构判据并 WARN）
+  python3 scripts/verify.py --zip <包>.zip                # 附加 zip 条目结构判据（顶层前缀唯一 == name）
+  python3 scripts/verify.py --release --zip <包>.zip     # 放行模式：缺 zip 直接判 FAIL，本次结果可作放行依据
 退出码：0 = 无 WARN 且无 FAIL；1 = 仅 WARN；2 = 有 FAIL
 """
 import argparse
+import glob
 import hashlib
 import json
 import os
 import re
+import shutil
+import stat
 import sys
+import tempfile
 import unicodedata
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)  # <pkg>/
+# 放行模式（--release）：把「放行必须验过 zip 结构」从人工约定变成脚本硬判据。
+# 开发期默认关闭（缺 zip 仅 WARN），放行期开启（缺 zip 直接 FAIL）。
+RELEASE_MODE = False
 
 # 统一子门禁模块（零第三方依赖，同目录）
 sys.path.insert(0, HERE)
@@ -75,8 +83,14 @@ def load_contract(pkg):
     零第三方依赖：只解析本文件用到的 YAML 子集（顶层列表 + manifest 标量）。
     返回 (category_ids, rules, found)：found=False 表示未见 contract.yaml。
     """
-    p = os.path.join(pkg, "skills", "workbuddy-expert-studio-toolkit", "contract.yaml")
-    if not os.path.exists(p):
+    candidates = sorted(glob.glob(os.path.join(pkg, "skills", "*", "contract.yaml")))
+    skills_root = os.path.join(pkg, "skills")
+    p = next((candidate for candidate in candidates
+              if not os.path.islink(os.path.dirname(candidate))
+              and not os.path.islink(candidate)
+              and os.path.isfile(candidate)
+              and _inside_root(skills_root, candidate)), None)
+    if p is None:
         return set(DEFAULT_CATEGORY_IDS), dict(DEFAULT_RULES), False
     cats, rules, in_cats = set(), dict(DEFAULT_RULES), False
     try:
@@ -125,6 +139,135 @@ def frontmatter_name(fp):
     return mm.group(1) if mm else None
 
 
+class ZipValidationError(Exception):
+    """A zip entry or archive shape that must not reach content validation."""
+
+
+def _safe_zip_parts(info):
+    name = info.filename
+    if not name or "\x00" in name or "\\" in name or name.startswith("/"):
+        raise ZipValidationError(f"zip: 非法条目路径 {name!r}")
+    if re.match(r"^[A-Za-z]:", name):
+        raise ZipValidationError(f"zip: 绝对路径条目 {name!r}")
+    parts = name.split("/")
+    if any(part in ("", ".", "..") for part in parts[:-1]) or parts[-1] in (".", ".."):
+        raise ZipValidationError(f"zip: 路径穿越或相对条目 {name!r}")
+    mode = (info.external_attr >> 16) & 0xFFFF
+    if stat.S_ISLNK(mode):
+        raise ZipValidationError(f"zip: 禁止符号链接条目 {name!r}")
+    return parts
+
+
+def extract_validation_root(zip_path):
+    """Safely extract a package zip and return (package_root, temporary_dir).
+
+    All archive entries are checked before any extraction. The returned root is
+    the sole content-validation root; callers must clean temporary_dir.
+    """
+    temp_dir = tempfile.mkdtemp(prefix="verify_zip_")
+    try:
+        if not os.path.isfile(zip_path):
+            raise ZipValidationError(f"zip: 文件不存在 {zip_path}")
+        with zipfile.ZipFile(zip_path) as archive:
+            infos = archive.infolist()
+            if not infos:
+                raise ZipValidationError("zip: 空归档")
+            parts_by_info = [(info, _safe_zip_parts(info)) for info in infos]
+            tops = {parts[0] for _, parts in parts_by_info}
+            if len(tops) != 1:
+                raise ZipValidationError(f"zip: 顶层条目前缀不唯一 {sorted(tops)}")
+            top = next(iter(tops))
+            for info, parts in parts_by_info:
+                if parts[0] != top:
+                    raise ZipValidationError(f"zip: 顶层不一致条目 {info.filename!r}")
+                target = os.path.abspath(os.path.join(temp_dir, *parts))
+                if os.path.commonpath((os.path.abspath(temp_dir), target)) != os.path.abspath(temp_dir):
+                    raise ZipValidationError(f"zip: 解包目标越界 {info.filename!r}")
+            root = os.path.join(temp_dir, top)
+            for info, parts in parts_by_info:
+                target = os.path.join(temp_dir, *parts)
+                if info.is_dir():
+                    os.makedirs(target, exist_ok=True)
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                if os.path.lexists(target):
+                    raise ZipValidationError(f"zip: 重复或冲突条目 {info.filename!r}")
+                with archive.open(info, "r") as src, open(target, "xb") as dst:
+                    shutil.copyfileobj(src, dst)
+                raw_mode = (info.external_attr >> 16) & 0xFFFF
+                mode = raw_mode & 0o7777
+                if info.create_system == 3 and stat.S_ISREG(raw_mode) and mode:
+                    os.chmod(target, mode)
+                else:
+                    # Some writers emit only permission bits (commonly 0600),
+                    # without the POSIX S_IFREG type. Treat that as no reliable
+                    # Unix mode and restore deterministic script/file defaults.
+                    os.chmod(target, 0o755 if target.endswith(".sh") else 0o644)
+        return root, temp_dir, len(infos), top
+    except Exception:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+
+def _inside_root(root, path):
+    try:
+        return os.path.commonpath((os.path.realpath(root), os.path.realpath(path))) == os.path.realpath(root)
+    except Exception:
+        return False
+
+
+def skill_frontmatter_errors(pkg):
+    """Check every actual skills/<name>/SKILL.md in the package under test.
+
+    Returns (checked_count, errors). No workshop skill names are assumed, so
+    third-party packages are checked against their own on-disk skill set.
+    """
+    errors = []
+    checked = 0
+    skills_dir = os.path.join(pkg, "skills")
+    if os.path.islink(skills_dir):
+        return checked, ["skills: 禁止符号链接目录"]
+    if not os.path.isdir(skills_dir):
+        return checked, errors
+    for name in sorted(os.listdir(skills_dir)):
+        skill_dir = os.path.join(skills_dir, name)
+        rel_dir = os.path.join("skills", name)
+        if os.path.islink(skill_dir):
+            checked += 1
+            errors.append(f"{rel_dir}: 禁止符号链接目录")
+            continue
+        if not os.path.isdir(skill_dir):
+            continue
+        checked += 1
+        if not _inside_root(pkg, skill_dir):
+            errors.append(f"{rel_dir}: 真实路径越出被测根")
+            continue
+        sp = os.path.join(skill_dir, "SKILL.md")
+        rel_skill = os.path.join(rel_dir, "SKILL.md")
+        if os.path.islink(sp):
+            errors.append(f"{rel_skill}: 禁止符号链接文件")
+            continue
+        if not os.path.isfile(sp):
+            errors.append(f"{rel_skill}: 缺失")
+            continue
+        if not _inside_root(pkg, sp):
+            errors.append(f"{rel_skill}: 真实路径越出被测根")
+            continue
+        try:
+            with open(sp, encoding="utf-8", errors="ignore") as fh:
+                sk_src = fh.read()
+        except Exception as exc:
+            errors.append(f"{rel_skill}: 读取失败 {type(exc).__name__}")
+            continue
+        fm = re.match(r"^---\s*\n(.*?)\n---", sk_src, re.S)
+        block = fm.group(1) if fm else ""
+        miss = [k for k in ("description", "description_zh", "description_en", "version", "author")
+                if not re.search(rf"^{k}:", block, re.M)]
+        if miss:
+            errors.append(f"{rel_dir}: 缺 {miss}")
+    return checked, errors
+
+
 def report():
     print("=" * 56)
     print(f"verify.py · OK={len(OK)} WARN={len(WARN)} FAIL={len(FAIL)}")
@@ -143,19 +286,51 @@ def build_parser():
         prog="verify.py",
         description="workbuddy-expert-studio 包级门禁（plugin.json 字段 / 版本真源 / 一致性 / 子门禁 / zip 结构）。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="退出码：0 = 无 WARN 且无 FAIL；1 = 仅 WARN；2 = 有 FAIL")
+        epilog="退出码：0 = 无 WARN 且无 FAIL；1 = 仅 WARN；2 = 有 FAIL\n"
+               "放行用法：python3 scripts/verify.py --release --zip <包>.zip  "
+               "（--release 使缺 zip 判据直接判 FAIL；不带 --release 时缺 zip 仅 WARN）")
     ap.add_argument("pkg", nargs="?", default=None, help="包根目录（默认脚本上级目录）")
     ap.add_argument("--zip", dest="zip_path", default=None,
                     help="待校验的成品 zip 路径（可选；提供则附加 zip 条目结构判据）")
+    ap.add_argument("--release", dest="release", action="store_true",
+                    help="放行模式：缺 --zip 判据直接判 FAIL（放行不得依赖人自觉补参数）")
     return ap
 
 
 def main(argv=None):
-    global PKG
+    global PKG, RELEASE_MODE, OK, WARN, FAIL
+    OK, WARN, FAIL = [], [], []
     args = build_parser().parse_args(argv)
     if args.pkg:
         PKG = os.path.abspath(args.pkg)
     zip_path = args.zip_path
+    RELEASE_MODE = bool(args.release)
+    if RELEASE_MODE:
+        print("[放行模式] 本次结果可作为放行依据：缺 --zip 将判 FAIL；非放行模式仅 WARN")
+    temp_zip_dir = None
+    try:
+        if zip_path:
+            try:
+                PKG, temp_zip_dir, zip_entry_count, zip_top = extract_validation_root(zip_path)
+                pj_probe = os.path.join(PKG, ".codebuddy-plugin", "plugin.json")
+                with open(pj_probe, encoding="utf-8") as fh:
+                    expected_name = json.load(fh).get("name")
+                if not isinstance(expected_name, str) or not expected_name or zip_top != expected_name:
+                    raise ZipValidationError(
+                        f"zip: 顶层条目前缀 {zip_top!r} != plugin.name {expected_name!r}")
+                ok(f"zip: 顶层条目前缀唯一为 {zip_top}（{zip_entry_count} 条，安全解包后全部内容以该校验根为准）")
+            except Exception as exc:
+                fail(f"zip: 安全解包或顶层校验失败: {exc}")
+                return report()
+        return _run_checks(PKG, zip_path)
+    finally:
+        if temp_zip_dir:
+            shutil.rmtree(temp_zip_dir, ignore_errors=True)
+
+
+def _run_checks(pkg, zip_path):
+    global PKG
+    PKG = pkg
     CATEGORY_IDS, RULES, has_contract = load_contract(PKG)
     if has_contract:
         ok(f"已从 contract.yaml 读取判据（categoryId {len(CATEGORY_IDS)} 类 / CJK {RULES['cjk_min']}-{RULES['cjk_max']}）")
@@ -319,62 +494,50 @@ def main(argv=None):
     else:
         ok("脚本无 emoji 输出（G004 已守）")
 
-    # 技能 SKILL.md frontmatter：官方必填 description / description_zh / description_en / version / author
-    sk_bad = []
-    for fn in ("workbuddy-expert-studio-toolkit", "workbuddy-expert-studio-web-crawler"):
-        sp = os.path.join(PKG, "skills", fn, "SKILL.md")
-        if not os.path.exists(sp):
-            sk_bad.append(f"{fn}: SKILL.md 缺失")
-            continue
-        with open(sp, encoding="utf-8", errors="ignore") as fh:
-            sk_src = fh.read()
-        fm = re.match(r"^---\s*\n(.*?)\n---", sk_src, re.S)
-        block = fm.group(1) if fm else ""
-        miss = [k for k in ("description", "description_zh", "description_en", "version", "author")
-                if not re.search(rf"^{k}:", block, re.M)]
-        if miss:
-            sk_bad.append(f"{fn}: 缺 {miss}")
+    # 技能 SKILL.md frontmatter：遍历被测包实际技能目录，覆盖本团第三技能且不误伤第三方包。
+    sk_checked, sk_bad = skill_frontmatter_errors(PKG)
     if sk_bad:
         fail(f"技能 SKILL.md frontmatter 不合规: {sk_bad}")
     else:
-        ok("技能 SKILL.md frontmatter 齐全（description/_zh/_en/version/author）")
+        ok(f"技能 SKILL.md frontmatter 齐全（实际检查 {sk_checked} 个技能；description/_zh/_en/version/author）")
 
-    # 知识库 manifest 哈希锚：content_sha256 须与快照实测一致，漂移 WARN（提示重锚）
-    man_p = os.path.join(PKG, "knowledge", "standards-manifest.json")
-    snap_p = os.path.join(PKG, "knowledge", "workbuddy-expert-studio-standards.md")
-    if os.path.exists(man_p) and os.path.exists(snap_p):
+    # 知识库 manifest 哈希锚（v1.1.0 起按源循环，不再写死单源）：
+    # knowledge/ 下每个 *-manifest.json 的 content_sha256 须与其 snapshot_file 声明的
+    # 快照实测一致；漂移 WARN（提示重锚）。新增知识源只需落一份同构 manifest，本判据自动覆盖。
+    kdir = os.path.join(PKG, "knowledge")
+    man_files = []
+    if os.path.isdir(kdir):
+        man_files = [fn for fn in sorted(os.listdir(kdir)) if fn.endswith("-manifest.json")]
+    if not man_files:
+        ok("无知识库 manifest（跳过哈希锚检查）")
+    for fn in man_files:
+        man_p = os.path.join(kdir, fn)
         try:
             with open(man_p, encoding="utf-8") as fh:
                 man = json.load(fh)
+            snap_name = str(man.get("snapshot_file") or "")
+            snap_p = os.path.join(kdir, os.path.basename(snap_name)) if snap_name else None
+            if not snap_p or not os.path.exists(snap_p):
+                warn(f"知识库 manifest {fn} 声明的快照不存在: {snap_name}")
+                continue
             with open(snap_p, "rb") as fh:
                 actual = hashlib.sha256(fh.read()).hexdigest()
             if man.get("content_sha256") == actual:
-                ok("知识库 manifest 哈希锚与快照一致")
+                ok(f"知识库 manifest {fn} 哈希锚与快照一致")
             else:
-                warn(f"知识库 manifest 哈希锚漂移（manifest={str(man.get('content_sha256'))[:12]} 快照={actual[:12]}），请重锚")
+                warn(f"知识库 manifest {fn} 哈希锚漂移（manifest={str(man.get('content_sha256'))[:12]} 快照={actual[:12]}），请重锚")
         except Exception as e:
-            warn(f"知识库 manifest 读取异常: {e}")
-    else:
-        ok("无知识库 manifest（跳过哈希锚检查）")
+            warn(f"知识库 manifest {fn} 读取异常: {e}")
 
-    # zip 结构判据（权威、不可被目录命名绕过）：zip 全部条目的顶层前缀须唯一等于包名 name。
-    # 说明：dirname 判据（顶层目录名）双向失真，仅作提示；真正防「换目录名绕过」靠本判据。
-    if zip_path:
-        if not os.path.exists(zip_path):
-            fail(f"zip: 文件不存在 {zip_path}")
+    # zip 模式已在读取任何内容前安全解包并统一 PKG 为校验根；此处只处理 source 模式缺 zip。
+    if not zip_path:
+        # 放行模式（--release）：缺 zip 判据直接判红——放行判据不得依赖人自觉补参数。
+        # 非放行模式：仅 WARN，保持日常开发期可用的宽松度。
+        if RELEASE_MODE:
+            fail("zip: 放行模式缺 zip 判据（--release 要求同时提供 --zip <包>.zip；"
+                 "无 zip 时 zip 结构未验证，不得放行）")
         else:
-            try:
-                names = zipfile.ZipFile(zip_path).namelist()
-            except Exception as e:  # noqa: BLE001
-                fail(f"zip: 无法读取 {zip_path}: {e}")
-            else:
-                tops = {n.split("/")[0] for n in names if n.strip()}
-                if tops != {name}:
-                    fail(f"zip: 顶层条目前缀 {sorted(tops)} != {{'{name}'}}（不合规打包：须有且仅有 {name}/ 一个顶层目录）")
-                else:
-                    ok(f"zip: 顶层条目前缀唯一为 {name}（{len(names)} 条，结构合规）")
-    else:
-        warn("zip: 未提供 --zip，跳过 zip 结构判据（打包后请以 `python3 scripts/verify.py --zip <包>.zip` 复核）")
+            warn("zip: 未提供 --zip，跳过 zip 结构判据（打包后请以 `python3 scripts/verify.py --release --zip <包>.zip` 复核）")
 
     # 子门禁（统一模块 gates.py，直接调用，不再经 subprocess 碎裂）
     g_ok, g_warn, g_fail = gates.run_all(PKG)

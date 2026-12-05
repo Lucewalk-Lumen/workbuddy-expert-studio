@@ -1,10 +1,10 @@
 {
   "name": "workbuddy-expert-studio",
-  "version": "1.0.2",
+  "version": "1.2.2",
   "description": "Turn an idea for an expert into a ready-to-import package, guided by a lead and six specialists.",
   "author": {
     "name": "Xing Bu",
-    "email": "347014200+Lucewalk@users.noreply.github.com"
+    "email": "buxing@gdufe.edu.cn"
   },
   "license": "MIT",
   "agents": [
@@ -18,7 +18,8 @@
   ],
   "skills": [
     "./skills/workbuddy-expert-studio-toolkit",
-    "./skills/workbuddy-expert-studio-web-crawler"
+    "./skills/workbuddy-expert-studio-web-crawler",
+    "./skills/workbuddy-expert-studio-local-trial"
   ],
   "expertType": "team",
   "agentName": "workbuddy-expert-studio-team-lead",
@@ -34,16 +35,16 @@
     ]
   },
   "displayName": {
-    "zh": "WorkBuddy 专家开发工坊",
-    "en": "WorkBuddy Expert Studio"
+    "zh": "智能体创孵工坊",
+    "en": "Agent Studio"
   },
   "profession": {
-    "zh": "WorkBuddy 专家开发工坊",
-    "en": "WorkBuddy Expert Studio"
+    "zh": "智能体创孵工坊",
+    "en": "Agent Studio"
   },
   "displayDescription": {
-    "zh": "主理人带六位专业成员，把你的专家构想做成可直接导入使用的成品包：先对齐需求，再设计、撰写、检查与打包，全程把关。",
-    "en": "A lead and six specialists turn your idea for an expert (or expert team) into a ready-to-import package step by step — align the requirements first, then design, build, review and package it, with quality checks throughout."
+    "zh": "一站式打造技能、专家与专家团：需求创孵、设计实现、审计打包全程把关，成品经沙箱验证即可导入使用。",
+    "en": "A lead and six specialists turn your idea for an expert into a ready-to-import package: align, design, build, audit, package and accept — with a sandbox dry run before release."
   },
   "avatar": "avatars/team.png",
   "categoryId": "02-Engineering",
@@ -72,12 +73,12 @@
       "en": "I want to build a teaching expert that helps teachers prepare lessons, create quizzes and grade work — turn it into a ready-to-import package."
     },
     {
-      "zh": "我想做一个个人效率助手：管理日程、待办和学习计划。",
-      "en": "I want to build a personal productivity assistant for schedules, to-dos and study plans."
+      "zh": "帮我体检一下这个专家包：它被平台驳回了，找出根因并给出修复方案。",
+      "en": "Audit this expert package for me — it was rejected by the platform; find the root cause and propose a fix."
     },
     {
-      "zh": "帮我做一个企业内部使用的 HR / 运营专家。",
-      "en": "Build an internal HR / operations expert for my company."
+      "zh": "把这个专家包重新打包并换个版本号和名字，发布前先在沙箱里试一遍。",
+      "en": "Repackage this expert package with a new version and name, and run it in a sandbox before publishing."
     }
   ],
   "members": [

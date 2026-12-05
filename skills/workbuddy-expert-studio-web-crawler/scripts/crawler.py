@@ -89,7 +89,7 @@ _IPV4_MAPPED_NET = ipaddress.ip_network("::ffff:0:0/96")  # IPv4-mapped IPv6
 CLOUD_METADATA_IPS = ("169.254.169.254", "100.100.100.200", "fd00:ec2::254")
 
 DEFAULTS = {
-    "user_agent": "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.0.2; +https://workbuddy.cn)",
+    "user_agent": "Mozilla/5.0 (compatible; workbuddy-expert-studio-web-crawler/1.2.2; +https://workbuddy.cn)",
     "timeout_seconds": 15,
     "retries": 2,
     "backoff_base_seconds": 1.5,
@@ -338,6 +338,8 @@ def _check_url(u):
             return False, f"internal_ip:{host}"
         return True, ""
     except ValueError:
+        # 非 IP 字面量（普通域名）：刻意落到下面的 DNS 解析分支再判——
+        # 这里不是「忽略错误」，而是分流；删掉本 except 会把域名误判为非法地址。
         pass
     try:                                   # DNS 解析后再判，防 rebinding / 数字形态 IP
         infos = socket.getaddrinfo(host, None)

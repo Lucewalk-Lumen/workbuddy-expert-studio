@@ -3,7 +3,7 @@ name: workbuddy-expert-studio-web-crawler
 description: Robust, dependency-free web fetch and search companion for the workbuddy-expert-studio team — graceful timeouts, retries, charset detection, robots respect, structured JSON output, and an explicit error taxonomy that fixes naive single-shot search failures. Auto-renders JS-heavy/SPA pages via the locally installed Microsoft Edge (--headless --dump-dom), falling back to static fetch; pairs with the platform browser-skill for login-gated or interactive pages. Zero third-party dependencies.
 description_zh: WorkBuddy 专家开发工坊的网页采集与检索伴侣：稳健抓取与尽力式检索，自带超时、重试与编码容错，遵守 robots 约定；需要浏览器渲染的动态页面会自动调用本机已安装的浏览器，未安装时回退静态抓取；需要登录或交互的页面可选用平台的浏览器自动化能力。零第三方依赖。
 description_en: Dependency-free web fetch and search companion for the workbuddy-expert-studio team — graceful timeouts, retries, charset detection, robots respect and structured JSON output; auto-renders JS-heavy/SPA pages via the locally installed Microsoft Edge (--headless --dump-dom), falling back to static fetch; pairs with the platform browser-skill for login-gated or interactive pages. Zero third-party dependencies.
-version: "1.0.2"
+version: "1.2.2"
 author: Xing Bu
 ---
 

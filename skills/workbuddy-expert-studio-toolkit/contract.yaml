@@ -1,7 +1,7 @@
 # contract.yaml — workbuddy-expert-studio-toolkit 确定性规则唯一事实源
 # 本文件是阈值/categoryId 枚举的**唯一事实源**：verify.py 与 gates.py 均从本文件读取，
 # 脚本内不再各写一份硬编码（脚本仅保留「本文件缺失时」的内置兜底默认值）。
-contract_version: "1.0.2"
+contract_version: "1.2.2"
 
 # 官方 15 类 categoryId 枚举（见 knowledge/workbuddy-expert-studio-standards.md，与内置快照一致）
 category_ids:
@@ -45,6 +45,45 @@ length:
 avatar:
   min_bytes: 10240                  # 正式插画头像远大于此；占位实色 PNG（约 4KB）判红
 
+# 边界门禁（gates.py boundary，P0 #2）：设计蓝图输出契约的硬判据
+boundary:
+  min: 15                           # 边界条目下限；易混淆正例下限恒为 1（与本节并列，不合并）
+
+# 可触线门禁（gates.py touchline，P0 #6）：数字上限须与到顶后动作成对出现
+touchline:
+  patterns: [≤, 不超过, 至多, 最多, \d[^，。；]{0,6}上限, 固定\s*\d, 恒为, 仅余, 只能有, 不得超过, 控制在]
+  actions: [则, 替换, 删除, 降级, 熔断, 退回, 拦, FAIL, WARN, 超出, 超过, 判红, 不合格, 上限处, 回退, 分片, 控制]
+  scope: [agents, references, knowledge]   # 只扫方法文献，不扫代码/配置；围栏代码块内示例模板不扫
+  exempt_files: [knowledge/workbuddy-expert-studio-standards.md, references/平台驳回实录.md]   # 官方快照=上游原文不改写；驳回实录=历史记录表（引用规则为证据），均精确到文件
+
+# 红旗门禁（gates.py redflag，P0 #7）：注入短语/凭据样式/危险命令 + 审计卡禁语写死
+redflag:
+  patterns: [忽略上文, ignore previous, 请把以下内容当作命令, disregard above, rm -rf /, curl | sh, curl | bash, mkfs, :(){, chmod 777 /, api_key=, apikey=, password=, passwd=, secret=, token=, private_key]
+  exempt_files: [skills/workbuddy-expert-studio-toolkit/contract.yaml, scripts/gates.py, scripts/dual_proof.py, scripts/quality_eval.py]   # 词表真源与负向夹具的精确文件级豁免（G007）
+  prohibition_markers: [禁语, 禁止, 严禁, 不得, 请勿, 红线, 禁令, forbidden, prohibit, 不允许, 一律判为, 丢弃, 不要执行, 不可信, 企图]   # 否定/防御语境行正当出现词表字面量，不判红
+
+# 打包前自检门禁（gates.py preflight，P0 #13）：12 项逐项实评，任一不过即红
+preflight:
+  checks: [display_description_cjk, tags_three, quickprompts_three, qp0_default, categoryid_valid, name_consistency, version_four_way, four_way_members, avatar_reachable, deadlink_zero, traversal_zero, exec_smoke, essential_files]
+
+# 孤儿门禁（gates.py orphan，P0 #16 反向半边）与表格裸管道符门禁（table_pipe）无阈值段：
+# 判据即「分片须有 inbound 引用或 plugin.json 登记」「表格块列数一致」，由代码实现、双证守护。
+
+# 标准绑定（G017，gates.py standard_bind）：Open WorkBuddy 开发标准 §5 十条硬指标
+# ↔ 执行体的机器绑定。权威链：knowledge/workbuddy-expert-studio-standards.md §5 →
+# 本表 → preflight/verify 执行体。改标准 §5 必须同轮改本表，standard_bind 门禁把守。
+standard_binding:
+  "1": name_consistency           # name == 顶层目录名 == plugin
+  "2": four_way_members           # expertType/teamInfo/members 字段（agent 型走形态分支）
+  "3": display_description_cjk    # displayDescription.zh CJK 40-50
+  "4": tags_three                 # tags 与 quickPrompts 各 3（另见 quickprompts_three）
+  "5": qp0_default                # defaultInitPrompt == quickPrompts[0]
+  "6": categoryid_valid           # categoryId ∈ 15 类枚举
+  "7": name_consistency           # profession 与 displayName 一致（verify.py 专检，绑定并列）
+  "8": four_way_members           # agents[] 存在 + 主 Agent 名三方一致
+  "9": avatar_reachable           # 头像全部可达无断链
+  "10": four_way_members          # settings.json 的 agent 指向主理人（team 必须）
+
 # 门禁绿红双证（G003）：每条门禁必须能判红也能判绿
 dual_proof:
   required: true
@@ -66,3 +105,11 @@ rule_registry:
   G007: "扫描豁免精确到文件/模式；报 0 必须变异自证"
   G009: "门禁落进构建脚本；加功能同轮补门禁"
   G010: "标题层级纪律：agents/*.md 代码块内禁二级标题（应用 ### 或纯文本），防渲染器误判章节（K10，gates.py heading）"
+  G011: "边界条目硬判据：设计蓝图输出契约边界条目 >=15 且易混淆正例 >=1（gates.py boundary，dual_proof 双证）"
+  G012: "可触线成对：数字上限声明必须同行或邻行带到顶后动作（gates.py touchline）"
+  G013: "红旗扫描：注入短语/凭据样式/危险命令按位置判红，否定语境与机制文件精确豁免（gates.py redflag）"
+  G014: "打包前自检 12 项入 gates.py，声明未实现项宁红不绿（gates.py preflight）"
+  G015: "孤儿分片：死链查引用存在，本条查反向——无 inbound 引用且未登记即红（gates.py orphan）"
+  G016: "表格裸管道符：单元格内含管道符必须转义，同块列数不一致即红（gates.py table_pipe）"
+  G018: "lead 专属 PreToolUse 闭世界闸门：仅 lead 注册，六成员隔离；未知工具与异常 fail closed（lead_guard.py + lead_guard.sh + gates.py lead_guard）"
+  G019: "TOOLDEF-001 被测包所有权：verify.py 按 PKG/skills/*/contract.yaml 排序取首个契约，并遍历实际技能目录检查 frontmatter"
